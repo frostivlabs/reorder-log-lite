@@ -1,0 +1,12 @@
+{
+  "name": "maker-stock-lite",
+  "version": "1.0.0",
+  "description": "Free offline supply and stock tracker for handmade sellers.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs lite index.html",
+    "test": "node --test test/*.test.cjs"
+  },
+  "engines": { "node": ">=20" }
+}
