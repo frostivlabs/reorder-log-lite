@@ -1,4 +1,4 @@
-/* Frostiv Maker Stock core. Pure functions, no dependencies. */
+/* Frostiv Reorder Log core. Pure functions, no dependencies. */
 (function (root) {
   'use strict';
   function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
@@ -9,7 +9,7 @@
   function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function entry(s, type, text) { s.log.unshift({ t: Date.now(), type: type, text: text }); if (s.log.length > 500) s.log.length = 500; }
 
-  // Record a purchase: stock goes up and the average cost is re-weighted.
+  // Record a purchase: count goes up and the average cost is re-weighted.
   function applyPurchase(s, matId, qty, totalPaid) {
     var m = byId(s.materials, matId); qty = num(qty); totalPaid = num(totalPaid);
     if (!m) return { ok: false, error: 'Pick a material.' };
@@ -45,10 +45,10 @@
     return best === Infinity ? null : Math.max(0, best);
   }
 
-  // Make a batch: deduct materials, add finished stock. Refuses if short.
+  // Make a batch: deduct materials, add finished count. Refuses if short.
   function applyBatch(s, prodId, n) {
     var p = byId(s.products, prodId); n = Math.floor(num(n));
-    if (!p) return { ok: false, error: 'Pick a product.' };
+    if (!p) return { ok: false, error: 'Pick an item.' };
     if (n <= 0) return { ok: false, error: 'Batch size must be at least 1.' };
     if (!(p.recipe || []).length) return { ok: false, error: 'Add materials to the recipe first.' };
     var short = [];
@@ -66,9 +66,9 @@
 
   function applySale(s, prodId, n) {
     var p = byId(s.products, prodId); n = Math.floor(num(n));
-    if (!p) return { ok: false, error: 'Pick a product.' };
+    if (!p) return { ok: false, error: 'Pick an item.' };
     if (n <= 0) return { ok: false, error: 'Quantity must be at least 1.' };
-    if (n > num(p.stock)) return { ok: false, error: 'Only ' + Math.floor(num(p.stock)) + ' of ' + p.name + ' in stock.' };
+    if (n > num(p.stock)) return { ok: false, error: 'Only ' + Math.floor(num(p.stock)) + ' of ' + p.name + ' on hand.' };
     p.stock = Math.floor(num(p.stock)) - n;
     entry(s, 'sale', 'Sold or gave away ' + n + ' x ' + p.name);
     return { ok: true };

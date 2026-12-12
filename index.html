@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Frostiv Maker Stock (free)</title>
+<title>Frostiv Reorder Log (free)</title>
 <style>
 :root{--ice:#e8f4fb;--frost:#bfe3f5;--sky:#4aa8d8;--deep:#0f4c75;--ink:#12303f;--mute:#5c7b8c;--line:#cfe5f1;--bg:#f6fbfe;--warn:#b4531d;--ok:#1c7a4b}
 *{box-sizing:border-box}
@@ -48,12 +48,12 @@ th{font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
-<header><h1>Frostiv Maker Stock</h1><span class="tag">Free</span><span class="sp"></span><span class="note" id="saveNote"></span></header>
-<div class="banner"><b>Free version.</b> Up to 12 materials and 3 products, saved on this device. The full version adds unlimited items, a history log, CSV import/export and backup and restore: <a href="https://frostiv-labs.pages.dev">frostiv-labs.pages.dev</a></div>
+<header><h1>Frostiv Reorder Log</h1><span class="tag">Free</span><span class="sp"></span><span class="note" id="saveNote"></span></header>
+<div class="banner"><b>Free version.</b> Up to 12 materials and 3 items, saved on this device. The full version adds unlimited items, a history log, CSV import/export and backup and restore: <a href="https://frostiv-labs.pages.dev">frostiv-labs.pages.dev</a></div>
 <nav id="nav"></nav>
 <main id="view"></main>
 <script>
-/* Frostiv Maker Stock core. Pure functions, no dependencies. */
+/* Frostiv Reorder Log core. Pure functions, no dependencies. */
 (function (root) {
   'use strict';
   function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
@@ -64,7 +64,7 @@ th{font-size:12px;color:var(--mute)}
   function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function entry(s, type, text) { s.log.unshift({ t: Date.now(), type: type, text: text }); if (s.log.length > 500) s.log.length = 500; }
 
-  // Record a purchase: stock goes up and the average cost is re-weighted.
+  // Record a purchase: count goes up and the average cost is re-weighted.
   function applyPurchase(s, matId, qty, totalPaid) {
     var m = byId(s.materials, matId); qty = num(qty); totalPaid = num(totalPaid);
     if (!m) return { ok: false, error: 'Pick a material.' };
@@ -100,10 +100,10 @@ th{font-size:12px;color:var(--mute)}
     return best === Infinity ? null : Math.max(0, best);
   }
 
-  // Make a batch: deduct materials, add finished stock. Refuses if short.
+  // Make a batch: deduct materials, add finished count. Refuses if short.
   function applyBatch(s, prodId, n) {
     var p = byId(s.products, prodId); n = Math.floor(num(n));
-    if (!p) return { ok: false, error: 'Pick a product.' };
+    if (!p) return { ok: false, error: 'Pick an item.' };
     if (n <= 0) return { ok: false, error: 'Batch size must be at least 1.' };
     if (!(p.recipe || []).length) return { ok: false, error: 'Add materials to the recipe first.' };
     var short = [];
@@ -121,9 +121,9 @@ th{font-size:12px;color:var(--mute)}
 
   function applySale(s, prodId, n) {
     var p = byId(s.products, prodId); n = Math.floor(num(n));
-    if (!p) return { ok: false, error: 'Pick a product.' };
+    if (!p) return { ok: false, error: 'Pick an item.' };
     if (n <= 0) return { ok: false, error: 'Quantity must be at least 1.' };
-    if (n > num(p.stock)) return { ok: false, error: 'Only ' + Math.floor(num(p.stock)) + ' of ' + p.name + ' in stock.' };
+    if (n > num(p.stock)) return { ok: false, error: 'Only ' + Math.floor(num(p.stock)) + ' of ' + p.name + ' on hand.' };
     p.stock = Math.floor(num(p.stock)) - n;
     entry(s, 'sale', 'Sold or gave away ' + n + ' x ' + p.name);
     return { ok: true };
@@ -179,7 +179,7 @@ th{font-size:12px;color:var(--mute)}
 
 (function(){
 'use strict';
-var EDITION='lite', FULL=EDITION==='full', KEY='frostiv-maker-stock-v1'+(EDITION==='full'?'':'-lite');
+var EDITION='lite', FULL=EDITION==='full', KEY='frostiv-reorder-log-v1'+(EDITION==='full'?'':'-lite');
 var MAX_MAT=12, MAX_PROD=3;
 var S=MS.newState(), tab='dash', msg=null;
 try{var saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&saved.materials){S=saved;if(!S.log)S.log=[];}}catch(e){}
@@ -187,7 +187,7 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 function money(v){return '$'+Number(v||0).toFixed(2);}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));document.getElementById('saveNote').textContent='Saved on this device';}catch(e){document.getElementById('saveNote').textContent='Could not save (private mode?)';}}
 function say(ok,t){msg={ok:ok,t:t};}
-function tabs(){var t=[['dash','Dashboard'],['mat','Materials'],['prod','Products']];if(FULL)t.push(['log','History'],['data','Backup']);return t;}
+function tabs(){var t=[['dash','Dashboard'],['mat','Materials'],['prod','Items']];if(FULL)t.push(['log','History'],['data','Backup']);return t;}
 function renderNav(){document.getElementById('nav').innerHTML=tabs().map(function(t){return '<button data-tab="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>';}).join('');}
 function matOptions(sel){return S.materials.map(function(m){return '<option value="'+esc(m.id)+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+' ('+esc(m.unit)+')</option>';}).join('');}
 function banner(){var h='';if(msg){h='<div class="msg '+(msg.ok?'okm':'err')+'">'+esc(msg.t)+'</div>';msg=null;}return h;}
@@ -198,8 +198,8 @@ function vDash(){
   h+='<div class="card"><h2>Running low</h2>';
   h+=low.length?'<table><tr><th>Material</th><th>On hand</th><th>Reorder at</th></tr>'+low.map(function(m){return '<tr><td>'+esc(m.name)+'</td><td class="bad">'+m.qty+' '+esc(m.unit)+'</td><td>'+m.reorder+'</td></tr>';}).join('')+'</table><label>Shopping list (copy and paste)</label><textarea rows="'+Math.min(8,low.length+1)+'" readonly>'+esc(MS.shoppingList(S))+'</textarea>':'<p class="note">Nothing is below its reorder level. Set a reorder level on each material in the Materials tab.</p>';
   h+='</div><div class="card"><h2>What you can make right now</h2>';
-  if(!S.products.length)h+='<p class="note">Add a product with a recipe in the Products tab.</p>';
-  else h+='<table><tr><th>Product</th><th>Cost each</th><th>Can make</th><th>Finished in stock</th></tr>'+S.products.map(function(p){var c=MS.canMake(S,p);return '<tr><td>'+esc(p.name)+'</td><td>'+money(MS.productCost(S,p))+'</td><td class="'+(c===0?'bad':'good')+'">'+(c==null?'add a recipe':c)+'</td><td>'+Math.floor(p.stock||0)+'</td></tr>';}).join('')+'</table>';
+  if(!S.products.length)h+='<p class="note">Add an item with a recipe in the Items tab.</p>';
+  else h+='<table><tr><th>Item</th><th>Cost each</th><th>Can make</th><th>Finished on hand</th></tr>'+S.products.map(function(p){var c=MS.canMake(S,p);return '<tr><td>'+esc(p.name)+'</td><td>'+money(MS.productCost(S,p))+'</td><td class="'+(c===0?'bad':'good')+'">'+(c==null?'add a recipe':c)+'</td><td>'+Math.floor(p.stock||0)+'</td></tr>';}).join('')+'</table>';
   var val=S.materials.reduce(function(s,m){return s+m.qty*m.cost;},0);
   h+='</div><div class="card"><h2>Materials value</h2><h3>'+money(val)+'</h3><p class="note">Quantity on hand times average cost, across '+S.materials.length+' materials.</p></div>';
   return h;
@@ -209,7 +209,7 @@ function vMat(){
   var h=banner();
   h+='<div class="card"><h2>Record a purchase</h2>';
   if(!S.materials.length)h+='<p class="note">Add a material below first.</p>';
-  else h+='<div class="grid g4"><div><label>Material</label><select id="pmat">'+matOptions()+'</select></div><div><label>Quantity bought</label><input id="pqty" type="number" step="any" min="0"></div><div><label>Total paid ($)</label><input id="ppaid" type="number" step="any" min="0"></div><div><label>&nbsp;</label><button data-act="buy">Add to stock</button></div></div><p class="note">Stock goes up and the average cost updates to include this purchase.</p>';
+  else h+='<div class="grid g4"><div><label>Material</label><select id="pmat">'+matOptions()+'</select></div><div><label>Quantity bought</label><input id="pqty" type="number" step="any" min="0"></div><div><label>Total paid ($)</label><input id="ppaid" type="number" step="any" min="0"></div><div><label>&nbsp;</label><button data-act="buy">Add to count</button></div></div><p class="note">Count goes up and the average cost updates to include this purchase.</p>';
   h+='</div><div class="card"><h2>Materials</h2><div class="mrow mhead"><span>Name</span><span>Unit</span><span>On hand</span><span>Reorder at</span><span>Avg cost ($/unit)</span><span>Supplier</span><span></span></div>';
   S.materials.forEach(function(m,i){function c(l,k,t,extra){return '<div><label class="ml">'+l+'</label><input data-m="'+i+'" data-k="'+k+'"'+(t?' type="number" step="any"':'')+' value="'+esc(m[k])+'"></div>';}h+='<div class="mrow">'+c('Name','name')+c('Unit','unit')+c('On hand','qty',1)+c('Reorder at','reorder',1)+c('Avg cost ($/unit)','cost',1)+c('Supplier','supplier')+'<button class="ghost" data-delm="'+i+'">x</button></div>';});
   var atLimit=!FULL&&S.materials.length>=MAX_MAT;
@@ -222,13 +222,13 @@ function vProd(){
   var h=banner();
   S.products.forEach(function(p,pi){
     var c=MS.canMake(S,p);
-    h+='<div class="card"><div class="grid g2"><div><label>Product</label><input data-p="'+pi+'" data-k="name" value="'+esc(p.name)+'"></div><div><label>Finished in stock</label><b style="font-size:20px">'+Math.floor(p.stock||0)+'</b> <span class="pill">cost each '+money(MS.productCost(S,p))+'</span> <span class="pill">can make '+(c==null?'-':c)+'</span></div></div><label>Recipe (per item)</label>';
+    h+='<div class="card"><div class="grid g2"><div><label>Item</label><input data-p="'+pi+'" data-k="name" value="'+esc(p.name)+'"></div><div><label>Finished on hand</label><b style="font-size:20px">'+Math.floor(p.stock||0)+'</b> <span class="pill">cost each '+money(MS.productCost(S,p))+'</span> <span class="pill">can make '+(c==null?'-':c)+'</span></div></div><label>Recipe (per item)</label>';
     (p.recipe||[]).forEach(function(l,li){h+='<div class="rrow"><select data-pr="'+pi+'" data-li="'+li+'" data-k="matId">'+matOptions(l.matId)+'</select><input data-pr="'+pi+'" data-li="'+li+'" data-k="qty" type="number" step="any" min="0" value="'+esc(l.qty)+'"><button class="ghost" data-delr="'+pi+':'+li+'">x</button></div>';});
     h+=S.materials.length?'<button class="ghost" data-addr="'+pi+'">Add material to recipe</button>':'<span class="note">Add materials first.</span>';
-    h+='<div class="grid g4" style="margin-top:10px"><div><label>Make a batch of</label><input id="b'+pi+'" type="number" min="1" step="1" value="1"></div><div><label>&nbsp;</label><button data-batch="'+pi+'">Make batch</button></div><div><label>Sold or given away</label><input id="s'+pi+'" type="number" min="1" step="1" value="1"></div><div><label>&nbsp;</label><button class="ghost" data-sale="'+pi+'">Record sale</button></div></div><div style="margin-top:8px"><button class="ghost" data-delp="'+pi+'">Delete product</button></div></div>';
+    h+='<div class="grid g4" style="margin-top:10px"><div><label>Make a batch of</label><input id="b'+pi+'" type="number" min="1" step="1" value="1"></div><div><label>&nbsp;</label><button data-batch="'+pi+'">Make batch</button></div><div><label>Sold or given away</label><input id="s'+pi+'" type="number" min="1" step="1" value="1"></div><div><label>&nbsp;</label><button class="ghost" data-sale="'+pi+'">Record sale</button></div></div><div style="margin-top:8px"><button class="ghost" data-delp="'+pi+'">Delete item</button></div></div>';
   });
   var atLimit=!FULL&&S.products.length>=MAX_PROD;
-  h+='<button data-act="addprod"'+(atLimit?' disabled':'')+'>Add product</button>'+(!FULL?' <span class="note">Free version: up to '+MAX_PROD+' products</span>':'');
+  h+='<button data-act="addprod"'+(atLimit?' disabled':'')+'>Add item</button>'+(!FULL?' <span class="note">Free version: up to '+MAX_PROD+' items</span>':'');
   return h;
 }
 
@@ -252,7 +252,7 @@ document.addEventListener('change',function(e){
   var t=e.target;
   if(t.dataset.pr!=null&&t.tagName==='SELECT'){render();}
   if(t.id==='file'&&t.files[0]){var fr=new FileReader();fr.onload=function(){var list=MS.materialsFromCSV(String(fr.result));list.forEach(function(m){S.materials.push(m);});say(true,'Imported '+list.length+' materials.');save();render();};fr.readAsText(t.files[0]);t.value='';}
-  if(t.id==='rfile'&&t.files[0]){var fr2=new FileReader();fr2.onload=function(){try{var d=JSON.parse(String(fr2.result));if(!d.materials||!d.products)throw new Error('x');S=d;if(!S.log)S.log=[];say(true,'Backup restored.');save();}catch(err){say(false,'That file is not a Maker Stock backup.');}render();};fr2.readAsText(t.files[0]);t.value='';}
+  if(t.id==='rfile'&&t.files[0]){var fr2=new FileReader();fr2.onload=function(){try{var d=JSON.parse(String(fr2.result));if(!d.materials||!d.products)throw new Error('x');S=d;if(!S.log)S.log=[];say(true,'Backup restored.');save();}catch(err){say(false,'That file is not a Reorder Log backup.');}render();};fr2.readAsText(t.files[0]);t.value='';}
 });
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;var d=t.dataset;
@@ -265,11 +265,11 @@ document.addEventListener('click',function(e){
   if(d.sale!=null){var r2=MS.applySale(S,S.products[+d.sale].id,document.getElementById('s'+d.sale).value);say(r2.ok,r2.ok?'Sale recorded.':r2.error);save();render();return;}
   switch(d.act){
     case 'addmat':S.materials.push({id:MS.uid(),name:'New material',unit:'pcs',qty:0,reorder:0,cost:0,supplier:''});save();render();break;
-    case 'addprod':S.products.push({id:MS.uid(),name:'New product',stock:0,recipe:[]});save();render();break;
+    case 'addprod':S.products.push({id:MS.uid(),name:'New item',stock:0,recipe:[]});save();render();break;
     case 'buy':var r3=MS.applyPurchase(S,document.getElementById('pmat').value,document.getElementById('pqty').value,document.getElementById('ppaid').value);say(r3.ok,r3.ok?'Purchase recorded.':r3.error);save();render();break;
     case 'csvout':dl('materials.csv',MS.materialsToCSV(S),'text/csv');break;
     case 'csvin':document.getElementById('file').click();break;
-    case 'bk':dl('maker-stock-backup.json',JSON.stringify(S),'application/json');break;
+    case 'bk':dl('reorder-log-backup.json',JSON.stringify(S),'application/json');break;
     case 'rs':document.getElementById('rfile').click();break;
   }
 });

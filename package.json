@@ -1,7 +1,7 @@
 {
-  "name": "maker-stock-lite",
+  "name": "reorder-log-lite",
   "version": "1.0.0",
-  "description": "Free offline supply and stock tracker for handmade sellers.",
+  "description": "Free offline app that tracks counts and low-level reorder alerts.",
   "type": "module",
   "license": "MIT",
   "scripts": {
